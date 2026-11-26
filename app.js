@@ -135,11 +135,76 @@ function renderAdmin() {
         `).join("")
         : empty("No reviews found.");
 }
-function render() {
-    console.log("PEERLOOP: render called");
-    console.log("PEERLOOP: renderAdmin type:", typeof renderAdmin);
 
+function renderDashboard() {
+    const mine = assignments.filter(
+        s => s.owner_id === session.user.id
+    );
+
+    const given = reviews.filter(
+        r => r.reviewer_id === session.user.id
+    );
+
+    const received = reviews.filter(
+        r => mine.some(s => s.id === r.assignment_id)
+    );
+
+    $("subCount").textContent = mine.length;
+    $("givenCount").textContent = given.length;
+    $("receivedCount").textContent = received.length;
+
+    const queue = assignments.filter(
+        s => s.owner_id !== session.user.id &&
+        !reviews.some(r =>
+            r.assignment_id === s.id &&
+            r.reviewer_id === session.user.id
+        )
+    );
+
+    $("dashQueue").innerHTML = queue.length
+        ? queue.slice(0, 3).map(s => row(s, true)).join("")
+        : empty("No assignments waiting for review.");
+
+    $("recent").innerHTML = assignments.length
+        ? assignments.slice(0, 3).map(s => row(s)).join("")
+        : empty("No recent submissions.");
+}
+
+function renderFeedback() {
+    const mine = assignments.filter(
+        s => s.owner_id === session.user.id
+    );
+
+    const received = reviews.filter(
+        r => mine.some(s => s.id === r.assignment_id)
+    );
+
+    $("feedbackList").innerHTML = received.length
+        ? received.map(r => {
+            const assignment = mine.find(
+                s => s.id === r.assignment_id
+            );
+
+            return `
+                <article class="feedback">
+                    <h3>${esc(assignment.title)}</h3>
+                    <small>Review from ${esc(r.reviewer_name)}</small>
+                    <p><strong>Rating:</strong> ${r.rating}/5</p>
+                    <p><strong>What went well:</strong><br>
+                    ${esc(r.strengths)}</p>
+                    <p><strong>Suggestion:</strong><br>
+                    ${esc(r.suggestion)}</p>
+                </article>
+            `;
+        }).join("")
+        : empty("No feedback received yet.");
+}
+
+function render() {
+    renderDashboard();
+    renderQueue();
     renderAssignments();
+    renderFeedback();
     renderAdmin();
 }
 function renderAssignments() {
